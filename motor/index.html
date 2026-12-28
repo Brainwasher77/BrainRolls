@@ -121,14 +121,15 @@ function abrirOjo(){ojo=new Worker('vista.js');ojo.onmessage=({data:d})=>{
   else if(d.estado){estadoRb=d.estado;if(d.estado==='sin-onda')avisar('No encuentro la onda de rekordbox. Carga una canción analizada en modo Performance, con las ondas horizontales arriba.');else if(d.estado==='ok')avisar('')}
   else if(d.fin)soltar()};ojo.postMessage({onda:store.get('onda',-1)})}
 function soltar(){if(pista){pista.stop();pista=null}if(ojo){ojo.terminate();ojo=null}nOnda=-1;estadoRb=''}
+async function repararPermiso(){try{if(await BR.pedir('reparar'))return}catch{}say('Quita BrainRolls de la lista con el botón menos y vuelve a abrirla.');BR.pedir('ajustes')}
 async function conectarRekordbox(){if(!BR||conectando||pista)return;conectando=true;try{
   const p=await BR.pedir('permiso');
-  if(!await BR.pedir('rekordbox')){if(p==='denied'||p==='restricted')avisar('Para seguir el pitch, permite a BrainRolls ver la pantalla: Ajustes > Privacidad y seguridad > Grabación de pantalla. Luego vuelve a abrir BrainRolls.','Abrir Ajustes',()=>BR.pedir('ajustes'));
+  if(!await BR.pedir('rekordbox')){if(p==='denied'||p==='restricted')avisar('BrainRolls no tiene permiso para ver rekordbox. Si en Ajustes ya aparece activado, quedó pegado a una versión anterior: repáralo y acepta cuando macOS pregunte.','Reparar permiso',repararPermiso);
     else if(source()==='manual')avisar('Abre rekordbox en modo Performance y BrainRolls lo sigue solo.');return}
   const f=await navigator.mediaDevices.getDisplayMedia({video:{width:{max:4096},height:{max:2600},frameRate:{ideal:60,max:60}},audio:false});
   pista=f.getVideoTracks()[0];pista.contentHint='detail';pista.onended=soltar;avisar('');abrirOjo();
   const c=new MediaStreamTrackProcessor({track:pista,maxBufferSize:2}).readable;ojo.postMessage({cuadros:c},[c]);
- }catch(e){soltar();avisar('No pude ver la ventana de rekordbox. Revisa el permiso de Grabación de pantalla y vuelve a abrir BrainRolls.','Abrir Ajustes',()=>BR.pedir('ajustes'))}finally{conectando=false}}
+ }catch(e){soltar();avisar('No pude ver la ventana de rekordbox. Revisa el permiso de Grabación de pantalla.','Reparar permiso',repararPermiso)}finally{conectando=false}}
 if(BR){$('act').hidden=false;BR.pedir('version').then(v=>$('ver').textContent=v.version);
   BR.oir(m=>{if(m.osc)sync('osc',m.osc.t-performance.timeOrigin,m.osc.bpm,m.osc.phase,m.osc.playing);
     if(m.fx)estadoFx(m.fx);if(m.actualizacion){const a=m.actualizacion;if(a.reinstalar)avisar('BrainRolls '+a.version+' necesita reinstalarse. '+(a.notas||''),'Descargar',()=>BR.pedir('descargar'));else avisar('BrainRolls '+a.version+' está lista. '+(a.notas||''),'Reiniciar',()=>BR.pedir('reiniciar'))}});

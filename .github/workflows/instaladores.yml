@@ -64,6 +64,7 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           BRAINROLLS_ZIP="file://$PWD/dist/BrainRolls-Mac-arm64.zip" ./instalar.sh
+          codesign -d -r- /Applications/BrainRolls.app 2>&1 | grep -F 'designated => identifier "com.brainwasher77.brainrolls"'
           sleep 15; pgrep -x BrainRolls
           screencapture -x dist/foto.png || true
           test ! -f "$HOME/Library/Application Support/BrainRolls/abriendo.json"

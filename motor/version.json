@@ -1,1 +1,1 @@
-{ "version": "2.0.0", "app": 2, "notas": "Efectos sobre la canción: escena de subida y bajada, bandas, pads y salida." }
+{ "version": "2.0.1", "app": 2, "notas": "El permiso de grabación de pantalla ya no se pierde al actualizar." }

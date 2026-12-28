@@ -1,7 +1,7 @@
 // BrainRolls by @BRAINWASHERDJ
 'use strict';
 const { app, BrowserWindow, ipcMain, protocol, net, session, desktopCapturer, systemPreferences, shell, Menu, powerSaveBlocker } = require('electron');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
 const { Motor, ARCHIVOS } = require('./actualizar');
 
@@ -46,6 +46,8 @@ const PEDIDOS = {
   version: () => ({ version: motor.v, incluido: motor.actual === motor.incluido }),
   permiso: () => process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('screen') : 'granted',
   ajustes: () => shell.openExternal(AJUSTES),
+  // Borra el permiso guardado de BrainRolls (solo el suyo) para que macOS lo vuelva a preguntar.
+  reparar: () => new Promise(ok => { if (process.platform !== 'darwin') return ok(false); execFile('/usr/bin/tccutil', ['reset', 'ScreenCapture', 'com.brainwasher77.brainrolls'], e => { if (e) return ok(false); app.relaunch(); app.quit(); ok(true); }); }),
   rekordbox: async () => { try { return !!(await ventanaRekordbox()); } catch { return false; } },
   revisar, abrio: () => motor.abrio(),
   reiniciar: () => { app.relaunch(); app.quit(); },

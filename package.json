@@ -1,7 +1,7 @@
 {
   "name": "brainrolls",
   "productName": "BrainRolls",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Rolls y efectos en tiempo con rekordbox. By @BRAINWASHERDJ",
   "author": "@BRAINWASHERDJ",
   "license": "SEE LICENSE IN LICENSE",
@@ -87,6 +87,7 @@
       "oneClick": true,
       "perMachine": false,
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "afterSign": "app/firmar.js"
   }
 }
