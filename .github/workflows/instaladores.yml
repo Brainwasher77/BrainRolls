@@ -10,8 +10,34 @@ permissions:
 concurrency:
   group: instaladores
 jobs:
+  motor:
+    # Las mejoras del motor salen de una vez, sin esperar a los instaladores (si la app instalada las soporta).
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: |
+          node app/empacar-motor.js; cd dist
+          T=$(gh release view --json tagName -q .tagName 2>/dev/null) || exit 0
+          gh release download "$T" -p motor-info.json -O antes.json
+          if [ "$(jq .app antes.json)" = "$(jq .app motor-info.json)" ]; then
+            gh release upload "$T" motor.json --clobber
+            gh release upload "$T" motor-info.json --clobber
+          fi
   armar:
+    needs: motor
+    if: ${{ !cancelled() && needs.motor.result != 'failure' }}
     strategy:
+      fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -58,7 +84,7 @@ jobs:
             dist/foto.png
   publicar:
     needs: armar
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.armar.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
