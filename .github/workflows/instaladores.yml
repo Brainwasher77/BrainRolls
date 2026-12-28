@@ -32,7 +32,7 @@ jobs:
         run: |
           BRAINROLLS_ZIP="file://$PWD/dist/BrainRolls-Mac-arm64.zip" ./instalar.sh
           sleep 15; pgrep -x BrainRolls
-          screencapture -x foto.png || true
+          screencapture -x dist/foto.png || true
           test ! -f "$HOME/Library/Application Support/BrainRolls/abriendo.json"
           pkill -x BrainRolls
       - name: Instalar y abrir la app de verdad (Windows)
@@ -55,7 +55,7 @@ jobs:
             dist/BrainRolls-*.dmg
             dist/BrainRolls-*.exe
             dist/motor*.json
-            foto.png
+            dist/foto.png
   publicar:
     needs: armar
     if: github.ref == 'refs/heads/main'
