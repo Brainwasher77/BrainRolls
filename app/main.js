@@ -1,6 +1,7 @@
 // BrainRolls by @BRAINWASHERDJ
 'use strict';
 const { app, BrowserWindow, ipcMain, protocol, net, session, desktopCapturer, systemPreferences, shell, Menu, powerSaveBlocker } = require('electron');
+const { spawn } = require('child_process');
 const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
 const { Motor, ARCHIVOS } = require('./actualizar');
 
@@ -12,7 +13,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 const ORIGEN = 'brainrolls://app', AJUSTES = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture';
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json' };
-let win, motor, puente;
+let win, motor, puente, fx = null;
 const mia = wc => !!win && wc === win.webContents && wc.getURL().startsWith(ORIGEN);
 const decir = m => { if (win && !win.isDestroyed()) win.webContents.send('br', m); };
 
@@ -24,7 +25,24 @@ async function revisar() {
   try { const r = await motor.buscar((u, o) => net.fetch(u, o)); if (!r.al_dia) decir({ actualizacion: r }); return r; }
   catch (e) { return { error: e.message }; }
 }
+// Efectos sobre la canción (Mac): un proceso aparte. Si se cierra, rekordbox vuelve a sonar directo.
+function fxAbrir() {
+  if (process.platform !== 'darwin') return 'Los efectos sobre la canción solo están en Mac.';
+  if (fx) return true;
+  const b = app.isPackaged ? path.join(process.resourcesPath, 'insercion') : path.join(__dirname, '..', 'dist-nativo', 'insercion');
+  if (!fs.existsSync(b)) return 'Falta el motor de audio. Reinstala BrainRolls.';
+  const h = spawn(b, [], { stdio: ['pipe', 'pipe', 'ignore'] }); fx = h; let r = '', ult = null;
+  h.stdin.on('error', () => {}); h.on('error', () => {});
+  h.stdout.on('data', d => { r += d; let i; while ((i = r.indexOf('\n')) >= 0) { try { const m = JSON.parse(r.slice(0, i)); if (m.estado === 'error') ult = m; else decir({ fx: m }); } catch {} r = r.slice(i + 1); } });
+  h.on('close', () => { if (fx === h) { fx = null; decir({ fx: ult || { estado: 'cerrado' } }); } });
+  return true;
+}
+function fxCerrar() { const h = fx; fx = null; if (h) { try { h.stdin.end('fin\n'); } catch {} setTimeout(() => h.kill(), 800); } }
+const num = x => typeof x === 'number' && Number.isFinite(x);
 const PEDIDOS = {
+  fxAbrir, fxCerrar,
+  fx: o => { if (fx) fx.stdin.write(Object.entries(o).filter(([k, v]) => /^\d+$/.test(k) && num(v)).map(([k, v]) => `p ${k} ${v.toFixed(5)}\n`).join('')); },
+  fxt: a => { if (fx && a.length === 3 && a.every(num)) fx.stdin.write(`t ${a[0].toFixed(4)} ${a[1].toFixed(5)} ${a[2].toFixed(3)}\n`); },
   version: () => ({ version: motor.v, incluido: motor.actual === motor.incluido }),
   permiso: () => process.platform === 'darwin' ? systemPreferences.getMediaAccessStatus('screen') : 'granted',
   ajustes: () => shell.openExternal(AJUSTES),
@@ -37,7 +55,7 @@ const PEDIDOS = {
 
 function abrir() {
   win = new BrowserWindow({
-    width: 800, height: 900, minWidth: 380, minHeight: 520, backgroundColor: '#0b0909', title: 'BrainRolls', show: false,
+    width: 1000, height: 960, minWidth: 380, minHeight: 520, backgroundColor: '#0b0909', title: 'BrainRolls', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false }
   });
   win.once('ready-to-show', () => win.show());
@@ -47,6 +65,7 @@ function abrir() {
   win.loadURL(ORIGEN + '/index.html');
 }
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('will-quit', fxCerrar);
 app.on('window-all-closed', () => app.quit());
 
 app.whenReady().then(() => {

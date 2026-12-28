@@ -2,9 +2,9 @@
 // Si un motor nuevo falla al abrir, se vuelve al incluido.
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const APP = 1;   // sube cuando un motor nuevo necesite otra app
+const APP = 2;   // sube cuando un motor nuevo necesite otra app
 const URL_BASE = process.env.BRAINROLLS_URL || 'https://github.com/Brainwasher77/BrainRolls/releases/latest/download/';
-const ARCHIVOS = ['index.html', 'vista.js', 'puente.js', 'version.json'];
+const ARCHIVOS = ['index.html', 'vista.js', 'fx.js', 'puente.js', 'version.json'];
 const leer = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const mayor = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 

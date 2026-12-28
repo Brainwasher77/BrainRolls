@@ -1,7 +1,7 @@
 {
   "name": "brainrolls",
   "productName": "BrainRolls",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Rolls y efectos en tiempo con rekordbox. By @BRAINWASHERDJ",
   "author": "@BRAINWASHERDJ",
   "license": "SEE LICENSE IN LICENSE",
@@ -12,7 +12,8 @@
     "test": "node --test \"pruebas/*.test.js\"",
     "motor": "node app/empacar-motor.js",
     "mac": "electron-builder --mac --publish never",
-    "win": "electron-builder --win --publish never"
+    "win": "electron-builder --win --publish never",
+    "nativo": "bash nativo/construir.sh"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -61,8 +62,15 @@
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
       "extendInfo": {
-        "NSScreenCaptureUsageDescription": "BrainRolls mira la onda de rekordbox para seguir el beat y el pitch. No graba ni envía nada."
-      }
+        "NSScreenCaptureUsageDescription": "BrainRolls mira la onda de rekordbox para seguir el beat y el pitch. No graba ni envía nada.",
+        "NSAudioCaptureUsageDescription": "BrainRolls pasa la canción de rekordbox por los efectos. No graba ni envía nada."
+      },
+      "extraResources": [
+        {
+          "from": "dist-nativo/insercion",
+          "to": "insercion"
+        }
+      ]
     },
     "win": {
       "target": [
