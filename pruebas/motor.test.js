@@ -1,0 +1,9 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), crypto = require('crypto');
+const { Motor, ARCHIVOS } = require('../app/actualizar');
+const crear = () => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'br-')), i = path.join(d, 'inc'); fs.mkdirSync(i); for (const a of ARCHIVOS) fs.writeFileSync(path.join(i, a), a === 'version.json' ? '{"version":"1.0.0"}' : 'viejo'); return new Motor(i, path.join(d, 'datos')); };
+const red = (v, daño, app = 1) => { const b = Buffer.from(JSON.stringify({ version: v, archivos: Object.fromEntries(ARCHIVOS.map(a => [a, a === 'version.json' ? JSON.stringify({ version: v }) : 'nuevo'])) })), sha256 = crypto.createHash('sha256').update(b).digest('hex');
+  return async u => { const c = u.endsWith('motor-info.json') ? Buffer.from(JSON.stringify({ version: v, app, sha256 })) : daño ? Buffer.from('x') : b; return { ok: true, arrayBuffer: async () => c }; }; };
+test('baja una versión nueva y la usa al volver a abrir', async () => { const m = crear(); m.elegir(); assert.equal((await m.buscar(red('1.0.1'))).lista, true); m.elegir(); assert.equal(m.v, '1.0.1'); m.abrio(); m.elegir(); assert.equal(m.v, '1.0.1'); assert.equal((await m.buscar(red('1.0.1'))).al_dia, true); });
+test('si la versión nueva no abre, vuelve a la incluida', async () => { const m = crear(); m.elegir(); await m.buscar(red('1.0.1')); m.elegir(); m.elegir(); assert.equal(m.v, '1.0.0'); });
+test('rechaza descargas dañadas y no baja de versión', async () => { const m = crear(); m.elegir(); await assert.rejects(m.buscar(red('1.0.1', true))); assert.equal((await m.buscar(red('0.9.9'))).al_dia, true); });
+test('avisa cuando hay que reinstalar la app', async () => { const m = crear(); m.elegir(); assert.equal((await m.buscar(red('2.0.0', false, 9))).reinstalar, true); });

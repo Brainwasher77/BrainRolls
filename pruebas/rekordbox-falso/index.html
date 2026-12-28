@@ -1,0 +1,8 @@
+<!DOCTYPE html><title>rekordbox</title><style>body{margin:0;background:#000}</style><canvas id="c" width="1800" height="700"></canvas><script>
+const x=c.getContext('2d');window.decks=[{bpm:78.53,b:0,on:true},{bpm:126,b:1.3,on:false}];let l=performance.now();
+window.avanzar=()=>{const n=performance.now();for(const d of decks)if(d.on)d.b+=(n-l)*d.bpm/60000;l=n};
+window.verdad=()=>{avanzar();return{t:performance.timeOrigin+l,d:decks.map(q=>({...q}))}};
+(function f(){avanzar();x.fillStyle='#000';x.fillRect(0,0,1800,700);decks.forEach((d,i)=>{const y0=137+i*69,g=344/4;for(let k=Math.floor(d.b-12);k<d.b+12;k++){const X=900+(k-d.b)*g,uno=((k%4)+4)%4===0;
+ for(let s=0;s<8;s++){x.fillStyle=`hsl(${(k*50+s*20)%360} 80% 55%)`;const h=8+22*Math.abs(Math.sin(k*3+s));x.fillRect(X+s*g/8,y0+32-h,g/8-1,2*h)}
+ x.fillStyle=uno?'#fff':'#777';x.fillRect(X-.5,y0+3,1,59);x.fillStyle=uno?'#f22':'#888';const w=uno?1.5:1;for(const[a,q]of[[y0,1],[y0+65,-1]]){x.beginPath();x.moveTo(X-w-.7,a);x.lineTo(X+w+.7,a);x.lineTo(X,a+q*5);x.fill()}}
+ x.fillStyle='#888';x.fillRect(899.5,y0,1,65)});requestAnimationFrame(f)})()</script>

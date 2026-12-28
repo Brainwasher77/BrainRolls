@@ -1,0 +1,76 @@
+# Prueba, arma los instaladores y publica cuando cambia motor/version.json.
+name: Instaladores
+on:
+  push:
+    branches: [main]
+    paths: [motor/version.json, app/**, package.json, instalar.sh, .github/workflows/instaladores.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: instaladores
+jobs:
+  armar:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test
+      - name: Armar
+        run: npx electron-builder --publish never -c.extraMetadata.version=$(node -p "require('./motor/version.json').version")
+      - name: Instalar y abrir la app de verdad (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          BRAINROLLS_ZIP="file://$PWD/dist/BrainRolls-Mac-arm64.zip" ./instalar.sh
+          sleep 15; pgrep -x BrainRolls
+          screencapture -x foto.png || true
+          test ! -f "$HOME/Library/Application Support/BrainRolls/abriendo.json"
+          pkill -x BrainRolls
+      - name: Instalar y abrir la app de verdad (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Start-Process dist\BrainRolls-Windows.exe -ArgumentList '/S' -Wait
+          $e = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter BrainRolls.exe | Select-Object -First 1
+          $p = Start-Process $e.FullName -PassThru; Start-Sleep 15
+          if ($p.HasExited) { Write-Error 'BrainRolls se cerró sola'; exit 1 }
+          Stop-Process -Name BrainRolls -Force
+      - run: node app/empacar-motor.js
+        if: runner.os == 'macOS'
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            dist/BrainRolls-*.zip
+            dist/BrainRolls-*.dmg
+            dist/BrainRolls-*.exe
+            dist/motor*.json
+            foto.png
+  publicar:
+    needs: armar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          V=$(jq -r .version motor/version.json); N=$(jq -r .notas motor/version.json); cd dist
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --draft --title "BrainRolls $V" --notes "$N"
+          gh release upload "v$V" BrainRolls-* motor.json motor-info.json --clobber
+          gh release edit "v$V" --draft=false --latest --notes "$N"
