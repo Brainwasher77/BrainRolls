@@ -1,1 +1,1 @@
-{ "version": "1.0.0", "app": 1, "notas": "Sigue el pitch de la consola leyendo la onda de rekordbox. Ya es una aplicación." }
+{ "version": "1.1.0", "app": 1, "notas": "Usa el BPM exacto que muestra rekordbox, con dos decimales, y se mueve al instante con el pitch." }

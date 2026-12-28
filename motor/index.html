@@ -11,7 +11,7 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.02em}h1 b{color:var(--r)}
 header span,.hint{color:var(--m);font-size:13px}
 .clock{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--l);margin-bottom:14px}
-#bpm{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;min-width:4.1ch}
+#bpm{font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;min-width:5.1ch}
 .beats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.beats i{height:16px;background:var(--p);border-radius:3px}.beats i.on{background:var(--r)}
 #src{color:var(--m);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -81,11 +81,11 @@ function sync(src,p,bpm,phase,playing){
 
 /* ---------- rekordbox: mira la onda (ver vista.js) ---------- */
 const RETRASO=30; // ms que tarda la pantalla en llegar hasta aquí
-const BR=window.br;let ojo=null,pista=null,conectando=false,nOnda=-1,avisoAcc=null,estadoRb='';
+const BR=window.br;let ojo=null,pista=null,conectando=false,nOnda=-1,exacto=false,avisoAcc=null,estadoRb='';
 function avisar(t,b,f){$('aviso').hidden=!t;$('avisot').textContent=t||'';$('avisob').hidden=!b;$('avisob').textContent=b||'';avisoAcc=f}
 $('avisob').onclick=()=>avisoAcc&&avisoAcc();
 function abrirOjo(){ojo=new Worker('vista.js');ojo.onmessage=({data:d})=>{
-  if(d.bpm){nOnda=d.onda;sync('rekordbox',d.t-performance.timeOrigin-RETRASO,d.bpm,d.phase,true)}
+  if(d.bpm){nOnda=d.onda;exacto=d.exacto;sync('rekordbox',d.t-performance.timeOrigin-RETRASO,d.bpm,d.phase,true)}
   else if(d.estado){estadoRb=d.estado;if(d.estado==='sin-onda')avisar('No encuentro la onda de rekordbox. Carga una canción analizada en modo Performance, con las ondas horizontales arriba.');else if(d.estado==='ok')avisar('')}
   else if(d.fin)soltar()};ojo.postMessage({onda:store.get('onda',-1)})}
 function soltar(){if(pista){pista.stop();pista=null}if(ojo){ojo.terminate();ojo=null}nOnda=-1;estadoRb=''}
@@ -241,7 +241,7 @@ async function loadSamples(){try{const s=(await db()).transaction('s').objectSto
 
 /* ---------- pantalla ---------- */
 const bi=document.querySelectorAll('.beats i'),SN={manual:'Tiempo manual: usa TAP',rekordbox:'rekordbox, con pitch',osc:'rkbx_link',midi:'MIDI clock'};
-(function draw(){const b=Math.floor(mod(beatAt(performance.now()),4));bi.forEach((e,i)=>e.classList.toggle('on',i===b));$('bpm').textContent=clk.bpm.toFixed(1);const s=source();$('src').textContent=SN[s]+(s==='rekordbox'&&nOnda>=0?' · onda '+(nOnda+1):'');requestAnimationFrame(draw)})();
+(function draw(){const b=Math.floor(mod(beatAt(performance.now()),4));bi.forEach((e,i)=>e.classList.toggle('on',i===b));const s=source();$('bpm').textContent=clk.bpm.toFixed(s==='rekordbox'&&exacto?2:1);$('src').textContent=SN[s]+(s==='rekordbox'&&nOnda>=0?' · onda '+(nOnda+1):'');requestAnimationFrame(draw)})();
 paint();
 if(BR){BR.pedir('abrio');conectarRekordbox()}
 </script></body></html>

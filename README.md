@@ -21,7 +21,7 @@ La app no está firmada con cuenta de desarrollador de Apple ni de Microsoft. Si
 2. Abre BrainRolls y permite **Grabación de pantalla** en Ajustes del Sistema → Privacidad y seguridad. Vuelve a abrir BrainRolls.
 3. Dale play. Debe decir «rekordbox, con pitch».
 
-BrainRolls mira la ventana de rekordbox: los triángulos rojos de la onda marcan el primer tiempo y la línea del centro es lo que suena. No graba, no guarda ni envía nada, y no modifica rekordbox.
+BrainRolls mira la ventana de rekordbox: los triángulos rojos de la onda marcan el primer tiempo y la línea del centro es lo que suena. El tempo sale del BPM que muestra el plato, exacto y con el pitch; si no lo alcanza a leer, lo calcula con la onda. No graba, no guarda ni envía nada, y no modifica rekordbox.
 
 - **Dos canciones a la vez:** sigue la que venía sonando y cambia cuando esa se detiene. También puedes elegir la onda en Configuración.
 - **Si suena corrido:** −5 ms / +5 ms. Se ajusta una vez y queda guardado.

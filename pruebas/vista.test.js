@@ -1,5 +1,5 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { PNG } = require('pngjs'), { buscarFilas, fase, Seguidor } = require('../motor/vista');
+const { PNG } = require('pngjs'), { leerBpm, buscarFilas, fase, Seguidor } = require('../motor/vista');
 test('encuentra las dos ondas en una pantalla real de rekordbox', () => {
   const p = PNG.sync.read(fs.readFileSync(path.join(__dirname, 'fixtures/ondas.png')));
   const f = buscarFilas(p.data, p.width, p.height); assert.equal(f.length, 2);
@@ -13,4 +13,7 @@ test('sigue el tempo, el pitch y la pausa', () => {
   andar(83.24, 2); assert.ok(Math.abs(r.bpm - 83.24) < .2, r.bpm);
   assert.ok(Math.abs(((r.phase - b + 2) % 4 + 4) % 4 - 2) < .02);
   let vivo = 0; for (let i = 0; i < 60; i++) { t += 16.7; if (s.poner(t, b % 4)) vivo++; } assert.equal(vivo, 0);
+});
+for (const n of ['121.29', '112.09', '78.53', '78.62']) test('lee ' + n + ' en un plato real', () => {
+  const p = PNG.sync.read(fs.readFileSync(path.join(__dirname, 'fixtures', n + '.png'))); assert.deepEqual(leerBpm(p.data, p.width, p.height).map(r => r.bpm), [+n]);
 });
